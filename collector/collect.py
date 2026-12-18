@@ -24,7 +24,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config"
-UA = "Mozilla/5.0 (personal non-commercial price tracker; github actions)"
+UA = "GiaTCG/1.1 (personal non-commercial price tracker; +https://github.com/TSpidermanT/gia-tcg)"
 LANGS = {"en": 3, "jp": 85}
 CATALOG_MIN_USD = 1.0      # chỉ đưa vào app sản phẩm có giá thị trường từ $1
 MOVER_MIN_USD = 5.0        # top biến động chỉ xét sản phẩm từ $5 trở lên (lọc rác)
@@ -37,13 +37,13 @@ LOG = []
 
 
 def log(msg):
-    line = f"[{dt.datetime.utcnow().strftime('%H:%M:%S')}] {msg}"
+    line = f"[{dt.datetime.now(dt.timezone.utc).strftime('%H:%M:%S')}] {msg}"
     print(line, flush=True)
     LOG.append(line)
 
 
 class Http:
-    def __init__(self, delay=0.2):
+    def __init__(self, delay=0.35):
         self.s = requests.Session()
         self.s.headers.update({"User-Agent": UA, "Accept-Language": "en,vi;q=0.8"})
         self.delay = delay
@@ -53,7 +53,12 @@ class Http:
         for i in range(tries):
             try:
                 r = self.s.get(url, timeout=timeout, **kw)
-                if r.status_code == 429 or r.status_code >= 500:
+                if r.status_code in (401, 403, 429) and i < tries - 1:
+                    # máy chủ báo đang gọi quá nhanh -> nghỉ lâu rồi thử lại
+                    last = requests.HTTPError(f"HTTP {r.status_code}")
+                    time.sleep(30 * (i + 1))
+                    continue
+                if r.status_code >= 500:
                     raise requests.HTTPError(f"HTTP {r.status_code}")
                 r.raise_for_status()
                 time.sleep(self.delay)
