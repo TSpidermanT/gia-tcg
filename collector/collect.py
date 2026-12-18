@@ -53,11 +53,13 @@ class Http:
         for i in range(tries):
             try:
                 r = self.s.get(url, timeout=timeout, **kw)
-                if r.status_code in (401, 403, 429) and i < tries - 1:
+                if r.status_code in (401, 429) and i < tries - 1:
                     # máy chủ báo đang gọi quá nhanh -> nghỉ lâu rồi thử lại
                     last = requests.HTTPError(f"HTTP {r.status_code}")
                     time.sleep(30 * (i + 1))
                     continue
+                if r.status_code == 403:
+                    raise RuntimeError(f"Không đọc được {url}: 403 Forbidden (trang chặn máy chủ tự động)")
                 if r.status_code >= 500:
                     raise requests.HTTPError(f"HTTP {r.status_code}")
                 r.raise_for_status()
@@ -310,27 +312,29 @@ def collect_pc(http, catalogs, movers, tracked_lines, prev_pc, overrides, today)
     for lang, pid in targets:
         key = f"{lang}:{pid}"
         it = catalogs[lang][pid]
+        last_err = ""
         try:
             data = fetch_pc_one(pc_http, it, lang, overrides.get(key))
         except Exception as e:  # noqa: BLE001
             data = None
+            last_err = str(e)
             if fail < 5:
                 log(f"  PriceCharting lỗi {key}: {e}")
         if not data:
             fail += 1
             if key in prev_pc:
                 out[key] = dict(prev_pc[key], stale=True)
+            if ok == 0 and (fail >= 25 or ("403" in last_err and fail >= 2)):
+                log("  PriceCharting đang chặn máy chủ GitHub, dừng sớm và giữ dữ liệu cũ")
+                break
             continue
         ok += 1
         entry = {"url": data["url"], "g": data["g"], "at": today, "x": {}}
         for grade, sales in data["s"].items():
             entry["x"][grade] = {"sales": sales[:8], **(summarize_sales(sales, today) or {})}
         out[key] = entry
-        if fail >= 25 and ok == 0:
-            log("  PriceCharting có vẻ đang chặn, dừng sớm để giữ dữ liệu cũ")
-            for k, v in prev_pc.items():
-                out.setdefault(k, dict(v, stale=True))
-            break
+    for k, v in prev_pc.items():
+        out.setdefault(k, dict(v, stale=True))
     log(f"PriceCharting: đọc được {ok}, không đọc được {fail}")
     return out
 
