@@ -2,7 +2,7 @@
   {"id": "bulbashop", "name": "BulbaShop", "group": "vn", "type": "woocommerce", "url": "https://bulbashop.com", "search": "pokemon", "currency": "VND", "enabled": true},
   {"id": "nshop", "name": "nShop", "group": "vn", "type": "shopify", "url": "https://www.nshop.com.vn", "currency": "VND", "enabled": true, "collection": "the-bai-pokemon-tcg-ocg-chinh-hang"},
   {"id": "mysticcrew", "name": "Mystic Crew TCG", "group": "vn", "type": "facebook", "url": "", "enabled": true},
-  {"id": "nintcg", "name": "NINTCG", "group": "vn", "type": "shopify", "url": "https://nintcg.com", "enabled": true, "currency": "VND"},
+  {"id": "nintcg", "name": "NINTCG", "group": "vn", "type": "shopify", "url": "https://nintcg.com", "enabled": true, "currency": "VND", "lang": "en"},
   {"id": "cardlab", "name": "Cardlab", "group": "vn", "type": "facebook", "url": "", "enabled": true},
   {"id": "pokehub", "name": "PokeHub TCG", "group": "vn", "type": "facebook", "url": "https://pokehubtcg.vn", "enabled": true, "note": "Web dùng KiotViet, chưa đọc tự động được – nhập giá bằng chia sẻ"},
   {"id": "saigoncollectibles", "name": "SaiGon Collectibles", "group": "vn", "type": "facebook", "url": "", "enabled": true},

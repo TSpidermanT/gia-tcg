@@ -495,7 +495,7 @@ def collect_shops(http, shops, catalogs, fx, shop_map, today):
             continue
         matched = 0
         for r in rows:
-            lang = lang_of(r["name"], "jp" if shop.get("group") == "jp" else None)
+            lang = lang_of(r["name"], shop.get("lang") or ("jp" if shop.get("group") == "jp" else None))
             pid = None
             key = shop_map.get(r.get("url") or "")
             if key:
