@@ -83,7 +83,7 @@ const rareShort = (r) => RARE[r] || (r || '').split(' ').map((w) => w[0]).join('
 const dateVN = (iso) => { if (!iso) return ''; const [y, m, d] = iso.slice(0, 10).split('-'); return `${d}/${m}/${y}`; };
 const daysAgo = (iso) => {
   if (!iso) return '';
-  const n = Math.round((Date.now() - new Date(iso.slice(0, 10) + 'T00:00:00+07:00').getTime()) / 864e5);
+  const n = Math.floor((Date.now() - new Date(iso.slice(0, 10) + 'T00:00:00+07:00').getTime()) / 864e5);
   return n <= 0 ? 'hôm nay' : n === 1 ? 'hôm qua' : `${n} ngày trước`;
 };
 const thumb = (it, cls) => `<div class="thumb ${it.k === 'box' ? 'box' : 'card'} ${cls || ''}"><img loading="lazy" alt="" src="${IMG(it.id)}" onerror="this.remove()"><span class="noimg" aria-hidden="true">?</span></div>`;
