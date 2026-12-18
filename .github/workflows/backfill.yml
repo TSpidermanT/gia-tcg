@@ -1,0 +1,56 @@
+name: Nap lich su gia
+
+# Chạy tay một lần (Actions -> "Nap lich su gia" -> Run workflow).
+# Lấy giá quá khứ từ kho lưu trữ hằng ngày của TCGCSV và ghép vào app.
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Số ngày lịch sử cần nạp (tối đa 365)"
+        default: "365"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lay du lieu hien tai
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: |
+          pip install requests
+          sudo apt-get install -y p7zip-full >/dev/null || true
+
+      - name: Nap lich su
+        run: python collector/backfill.py --data site/data --days "${{ github.event.inputs.days }}"
+
+      - name: Ghep app moi nhat
+        run: |
+          rm -rf site/.git
+          cp -r app/* site/
+
+      - name: Dang len GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          publish_branch: gh-pages
+          force_orphan: true

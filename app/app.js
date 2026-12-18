@@ -24,7 +24,7 @@ const saveManual = () => store.set('manual', MANUAL);
 
 /* ------------------------------------------------------------ dữ liệu */
 const D = { meta: null, movers: null, cat: {}, catMap: {}, psa: null, shops: null, msrp: null, hist: {} };
-const UI = { cat: 'all', dir: 'up', grade: 'raw', listTab: 0, dealTab: 'all', searchLang: null, q: '', share: null };
+const UI = { cat: 'all', dir: 'up', grade: 'raw', range: 90, listTab: 0, dealTab: 'all', searchLang: null, q: '', share: null };
 
 async function getJSON(name) {
   const r = await fetch(DATA + name, { cache: 'no-cache' });
@@ -246,7 +246,8 @@ async function viewItem(lang, id) {
   </div>`;
 
   // Biểu đồ
-  html += `<div class="card pad" style="display:flex;flex-direction:column;gap:8px"><span class="h2">Hành trình giá ${h.d.length} ngày</span>${chart(h.p)}<span class="note">Giá thị trường TCGplayer quy ra VND theo tỷ giá hôm nay.</span></div>`;
+  UI._h = h;
+  html += `<div class="card pad" id="pchart" style="display:flex;flex-direction:column;gap:8px">${chartCard(h)}</div>`;
 
   // Giao dịch gần đây
   if (x && x.sales && x.sales.length) {
@@ -256,6 +257,19 @@ async function viewItem(lang, id) {
   fill('main', html);
 }
 const gapText = (v, m) => { const p = Math.round((v / m - 1) * 1000) / 10; return p === 0 ? 'bằng giá thị trường' : `${p > 0 ? 'cao' : 'thấp'} hơn TT ${Math.abs(p).toString().replace('.', ',')}%`; };
+const RANGES = [[7, '7N'], [30, '1T'], [90, '3T'], [180, '6T'], [365, '1N']];
+function chartCard(h) {
+  const n = Math.min(UI.range, h.d.length);
+  const p = h.p.slice(-n), d = h.d.slice(-n);
+  const vals = p.filter((x) => x != null);
+  const ch = vals.length >= 2 ? (vals[vals.length - 1] - vals[0]) / vals[0] * 100 : null;
+  const avail = RANGES.filter(([r], i) => i === 0 || h.d.length > RANGES[i - 1][0]);
+  return `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="h2">Hành trình giá</span>${ch != null ? `<span class="${ch >= 0 ? 'up-t' : 'down-t'}" style="font-size:13px;font-weight:800">${pct(ch)} trong ${n} ngày</span>` : ''}</div>
+    ${avail.length > 1 ? `<div class="seg" style="grid-template-columns:repeat(${avail.length},1fr)" role="group" aria-label="Chọn khoảng thời gian">${avail.map(([r, l]) => `<button class="${UI.range === r ? 'on' : ''}" style="min-height:36px" data-act="range" data-v="${r}">${l}</button>`).join('')}</div>` : ''}
+    ${chart(p)}
+    ${d.length ? `<div style="display:flex;justify-content:space-between" class="note"><span>${dateVN(d[0])}</span><span>${dateVN(d[d.length - 1])}</span></div>` : ''}
+    <span class="note">Giá thị trường TCGplayer (lịch sử từ kho lưu trữ TCGCSV), quy ra VND theo tỷ giá hôm nay.</span>`;
+}
 function chart(p) {
   const pts = p.map((v, i) => [i, v]).filter((x) => x[1] != null);
   if (pts.length < 2) return '<div class="note">Cần thêm vài ngày dữ liệu để vẽ biểu đồ.</div>';
@@ -586,6 +600,7 @@ document.addEventListener('click', (ev) => {
     cat: () => { UI.cat = v; route(); },
     dir: () => { UI.dir = v; route(); },
     grade: () => { UI.grade = v; route(); },
+    range: () => { UI.range = Number(v); const el = document.getElementById('pchart'); if (el && UI._h) el.innerHTML = chartCard(UI._h); },
     listtab: () => { UI.listTab = Number(v); route(); },
     dealtab: () => { UI.dealTab = v; route(); },
     slang: () => { UI.searchLang = v; route(); },
