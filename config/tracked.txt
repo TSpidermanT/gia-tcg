@@ -1,0 +1,4 @@
+# Danh sách sản phẩm muốn luôn lấy giá PSA 8/9/10 và giao dịch gần nhất.
+# Mỗi dòng: jp:<mã> hoặc en:<mã>. Mã sản phẩm xem ở cuối trang chi tiết trong app.
+# Ví dụ:
+# jp:709110
