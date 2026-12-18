@@ -450,12 +450,13 @@ def build_matcher(catalogs):
     return index
 
 
+CASE_DEFAULT_QTY = 10
 CASE_WORDS = (" case ", " thung ", " carton ", " nguyen thung ", " nguyen case ")
 HALF_WORDS = (" half ", " nua box ", " nua hop ")
 
 
 def pack_qty(name):
-    """Số hộp trong một tin bán. 1 = hộp lẻ, N = case/combo N hộp, 0 = không so được (nửa box, case không rõ số lượng)."""
+    """Số hộp trong một tin bán. 1 = hộp lẻ, N = case/combo N hộp (case không ghi số = 10), 0 = nửa box, không so."""
     t = " " + norm(name) + " "
     if any(w in t for w in HALF_WORDS):
         return 0
@@ -465,7 +466,8 @@ def pack_qty(name):
     if m_mult and int(m_mult.group(1)) > 1:
         return int(m_mult.group(1))
     if is_case:
-        return int(m_unit.group(1)) if m_unit and int(m_unit.group(1)) > 1 else 0
+        # thùng/case không ghi số hộp: mặc định 10 hộp (theo xác nhận của chủ app)
+        return int(m_unit.group(1)) if m_unit and int(m_unit.group(1)) > 1 else CASE_DEFAULT_QTY
     return 1
 
 
