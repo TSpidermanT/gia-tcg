@@ -340,6 +340,13 @@ def collect_pc(http, catalogs, movers, tracked_lines, prev_pc, overrides, today)
 
 
 # ---------------------------------------------------------------- shop
+def first_img(images):
+    if not images:
+        return None
+    im = images[0]
+    return im.get("src") if isinstance(im, dict) else im
+
+
 def shop_listings(http, shop):
     t, base = shop.get("type"), shop.get("url", "").rstrip("/")
     if t == "auto":
@@ -373,19 +380,26 @@ def shop_listings(http, shop):
     elif t == "shopify":
         coll = shop.get("collection")
         path = f"/collections/{coll}/products.json" if coll else "/products.json"
-        for page in range(1, 16):
+        for page in range(1, 41):
             data = http.get(f"{base}{path}", params={"limit": 250, "page": page}).get("products", [])
             if not data:
                 break
             for p in data:
-                if "pokemon" not in norm(p.get("title", "") + " " + " ".join(p.get("tags") or [])):
+                # Shopify/Haravan dùng title/handle; Bizweb (Sapo) dùng name/alias
+                title = p.get("title") or p.get("name") or ""
+                handle = p.get("handle") or p.get("alias") or ""
+                tags = p.get("tags") or []
+                if isinstance(tags, str):
+                    tags = [tags]
+                blob = " ".join([title, p.get("vendor") or "", p.get("product_type") or ""] + list(tags))
+                if "pokemon" not in norm(blob):
                     continue
                 v = (p.get("variants") or [{}])[0]
-                rows.append({"name": p.get("title", ""), "price": float(v.get("price") or 0),
+                rows.append({"name": title, "price": float(v.get("price") or 0),
                              "regular": float(v.get("compare_at_price") or v.get("price") or 0),
-                             "cur": shop.get("currency", "VND"), "url": f"{base}/products/{p.get('handle')}",
+                             "cur": shop.get("currency", "VND"), "url": f"{base}/products/{handle}" if p.get("handle") else f"{base}/{handle}",
                              "stock": bool(v.get("available", True)),
-                             "img": (p.get("images") or [{}])[0].get("src")})
+                             "img": first_img(p.get("images"))})
     else:
         return []
     return rows
