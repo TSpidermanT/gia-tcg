@@ -86,7 +86,7 @@ const daysAgo = (iso) => {
   const n = Math.round((Date.now() - new Date(iso.slice(0, 10) + 'T00:00:00+07:00').getTime()) / 864e5);
   return n <= 0 ? 'hôm nay' : n === 1 ? 'hôm qua' : `${n} ngày trước`;
 };
-const thumb = (it, cls) => `<div class="thumb ${it.k === 'box' ? 'box' : 'card'} ${cls || ''}"><img loading="lazy" alt="" src="${IMG(it.id)}" onerror="this.remove()"><span>ảnh</span></div>`;
+const thumb = (it, cls) => `<div class="thumb ${it.k === 'box' ? 'box' : 'card'} ${cls || ''}"><img loading="lazy" alt="" src="${IMG(it.id)}" onerror="this.remove()"><span class="noimg" aria-hidden="true">?</span></div>`;
 function tagOf(it, grade) {
   if (it.k === 'box') return '<span class="tag box">Box</span>';
   const r = rareShort(it.r);
@@ -129,12 +129,17 @@ function manualValid(m) {
   const age = (Date.now() - m.at) / 864e5;
   return m.type === 'event' ? true : age <= S.staleDays;
 }
+// Tin bán nguyên case/combo nhiều hộp: giá đã quy về 1 hộp, để riêng, không đem so như giá hộp lẻ
+function bulkOffers(lang, id) {
+  const web = (D.shops && D.shops.prices && D.shops.prices[`${lang}:${id}`]) || [];
+  return web.filter((o) => o.qty > 1 && (o.group || 'vn') === 'vn' && o.stock && shopOn(o.shop)).sort((a, b) => a.vnd - b.vnd);
+}
 function offersFor(lang, id, group) {
   const key = `${lang}:${id}`;
   const out = [];
   const web = (D.shops && D.shops.prices && D.shops.prices[key]) || [];
   for (const o of web) {
-    if ((o.group || 'vn') !== group || !o.stock || !shopOn(o.shop)) continue;
+    if ((o.group || 'vn') !== group || !o.stock || !shopOn(o.shop) || o.qty > 1) continue;
     out.push({ shop: o.shop, vnd: o.vnd, url: o.url, when: o.at, orig: o.orig, cur: o.cur, kind: 'web' });
   }
   if (group === 'vn') {
@@ -242,6 +247,7 @@ async function viewItem(lang, id) {
       ${best ? `<span class="meta">${esc(shopName(best.shop))} · ${best.kind === 'web' ? 'web' : 'nhập tay'} · ${daysAgo(best.when)}</span><div style="display:flex;gap:4px;flex-wrap:wrap">${best.kind === 'event' ? `<span class="tag event">Sự kiện${best.end ? ' đến ' + dateVN(best.end).slice(0, 5) : ''}</span>` : ''}<span class="tag ${di.good ? 'deal' : 'bad'}">${di.good ? '★ Deal tốt · ' : ''}${di.text}</span></div>` : '<span class="meta wrap">Chưa có shop đã duyệt nào bán sản phẩm này</span>'}</div>
       <div class="right"><span class="money" style="font-size:19px">${best ? vnd(best.vnd) : '—'}</span>${best && best.url ? `<a href="${esc(best.url)}" target="_blank" rel="noopener" style="font-size:13px;font-weight:700;color:var(--link)">Mở link ›</a>` : ''}</div></div>
     ${vn.length > 1 ? `<details style="padding:0 14px 12px"><summary style="font-size:13px;font-weight:700;color:var(--link);min-height:40px;display:flex;align-items:center">Xem giá ở ${vn.length} nơi bán</summary>${vn.map((o) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--dash);font-size:14px"><span>${esc(shopName(o.shop))}${o.kind === 'event' ? ' · sự kiện' : ''}</span><span style="display:flex;gap:10px"><b>${vnd(o.vnd)}</b>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener" style="color:var(--link);font-weight:700">Mở</a>` : ''}</span></div>`).join('')}</details>` : ''}
+    ${bulkOffers(lang, id).map((o) => `<div class="att"><span class="orb" style="background:var(--navy)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></span><div class="stack"><span style="font-size:13px;font-weight:600;color:var(--ink2)">Mua nguyên lô ${o.qty} hộp</span><span class="meta wrap">${esc(shopName(o.shop))} · cả lô ${vnd(o.total)} · ${daysAgo(o.at)}</span><span class="note">Giá đã chia ra 1 hộp để so cho đúng</span></div><div class="right"><span class="money" style="font-size:17px">${vnd(o.vnd)}<small style="font-size:11px">/hộp</small></span>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener" style="font-size:13px;font-weight:700;color:var(--link)">Mở link ›</a>` : ''}</div></div>`).join('')}
     ${jp.length ? `<div class="att"><span class="orb" style="background:#fff"><span style="width:14px;height:14px;border-radius:99px;background:var(--red)"></span></span><div class="stack"><span style="font-size:13px;font-weight:600;color:var(--ink2)">Giá bán lẻ tại Nhật (${esc(shopName(jp[0].shop))})</span><span class="meta">${jp[0].cur === 'JPY' ? '¥' + Number(jp[0].orig).toLocaleString('vi-VN') + ' · ' : ''}chưa gồm ship về VN</span></div><div class="right"><span class="money" style="font-size:19px">${vnd(jp[0].vnd)}</span><a href="${esc(jp[0].url)}" target="_blank" rel="noopener" style="font-size:13px;font-weight:700;color:var(--link)">Mở link ›</a></div></div>` : ''}
   </div>`;
 
@@ -366,7 +372,7 @@ async function viewDeals() {
   const offers = [];
   for (const [key, list] of Object.entries(D.shops.prices || {})) {
     const [lang, id] = key.split(':');
-    for (const o of list) if ((o.group || 'vn') === 'vn' && o.stock && shopOn(o.shop)) offers.push({ lang, id: Number(id), shop: o.shop, vnd: o.vnd, url: o.url, kind: 'web', when: o.at });
+    for (const o of list) if ((o.group || 'vn') === 'vn' && o.stock && shopOn(o.shop)) offers.push({ lang, id: Number(id), shop: o.shop, vnd: o.vnd, url: o.url, kind: 'web', when: o.at, qty: o.qty, total: o.total });
   }
   for (const m of MANUAL) if (manualValid(m)) offers.push({ lang: m.lang, id: m.pid, shop: m.shop, vnd: m.price, url: m.url, kind: m.type, end: m.end, when: new Date(m.at).toISOString(), mid: m.id });
   const rows = [];
@@ -380,8 +386,8 @@ async function viewDeals() {
   const shown = rows.filter((r) => UI.dealTab === 'all' || (UI.dealTab === 'deal' && r.d.good) || (UI.dealTab === 'event' && r.o.kind === 'event'));
   fill('main', `<p class="note">★ Deal tốt khi giá VN ≤ giá thị trường × ${String(S.k).replace('.', ',')} (đã tính phí ship và thuế). Đổi hệ số trong Cài đặt.</p>
     ${shown.map(({ o, it, d }) => `<div class="card pad" style="display:flex;flex-direction:column;gap:10px;padding:12px">
-      <a href="#/item/${o.lang}/${o.id}" style="display:flex;gap:12px;align-items:flex-start">${thumb(it)}<div class="stack"><span class="name wrap">${esc(it.n)}</span><span class="meta">${o.lang.toUpperCase()} · ${esc(shopName(o.shop))} (${o.kind === 'web' ? 'web' : 'nhập tay'})</span>${o.kind === 'event' ? `<span class="tag event">Sự kiện${o.end ? ' đến ' + dateVN(o.end).slice(0, 5) : ''}</span>` : ''}</div><span class="tag ${d.good ? 'deal' : 'bad'}">${d.good ? '★ Deal tốt' : 'Chưa nên mua'}</span></a>
-      <div style="display:flex;align-items:center;gap:10px;background:var(--cream);border-radius:10px;padding:8px 10px"><div style="flex:1;display:flex;gap:12px"><div class="stack" style="flex:0 1 auto"><span class="meta">Giá VN</span><span class="money" style="font-size:17px">${vnd(o.vnd)}</span></div><div class="stack" style="flex:0 1 auto"><span class="meta">Thị trường</span><span class="money" style="font-size:17px;font-weight:700">${vnd(usd2vnd(it.m))}</span></div></div>${o.url ? `<a class="btn-out" href="${esc(o.url)}" target="_blank" rel="noopener">Mở link</a>` : ''}</div>
+      <a href="#/item/${o.lang}/${o.id}" style="display:flex;gap:12px;align-items:flex-start">${thumb(it)}<div class="stack"><span class="name wrap">${esc(it.n)}</span><span class="meta">${o.lang.toUpperCase()} · ${esc(shopName(o.shop))} (${o.kind === 'web' ? 'web' : 'nhập tay'})</span>${o.qty > 1 ? `<span class="tag box">Lô ${o.qty} hộp · cả lô ${vnd(o.total)}</span>` : ''}${o.kind === 'event' ? `<span class="tag event">Sự kiện${o.end ? ' đến ' + dateVN(o.end).slice(0, 5) : ''}</span>` : ''}</div><span class="tag ${d.good ? 'deal' : 'bad'}">${d.good ? '★ Deal tốt' : 'Chưa nên mua'}</span></a>
+      <div style="display:flex;align-items:center;gap:10px;background:var(--cream);border-radius:10px;padding:8px 10px"><div style="flex:1;display:flex;gap:12px"><div class="stack" style="flex:0 1 auto"><span class="meta">${o.qty > 1 ? 'Giá VN / 1 hộp' : 'Giá VN'}</span><span class="money" style="font-size:17px">${vnd(o.vnd)}</span></div><div class="stack" style="flex:0 1 auto"><span class="meta">Thị trường</span><span class="money" style="font-size:17px;font-weight:700">${vnd(usd2vnd(it.m))}</span></div></div>${o.url ? `<a class="btn-out" href="${esc(o.url)}" target="_blank" rel="noopener">Mở link</a>` : ''}</div>
       <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;font-weight:700" class="${d.good ? 'up-t' : 'down-t'}">${d.text}</span>${o.mid ? `<button class="btn-out" style="min-height:32px;font-size:12px" data-act="delmanual" data-v="${o.mid}">Xóa giá này</button>` : `<span class="meta">${daysAgo(o.when)}</span>`}</div></div>`).join('') || '<div class="empty">Chưa có giá nào ở mục này.<br>Giá từ web shop được quét mỗi sáng. Giá trên Facebook: bấm Chia sẻ bài đăng vào app, hoặc nút bên dưới.</div>'}`);
 }
 

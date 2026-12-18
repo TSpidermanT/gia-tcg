@@ -1,5 +1,5 @@
 // Service worker: chạy offline, nhận nội dung "Chia sẻ" từ Facebook và app khác.
-const SHELL = 'shell-v2';
+const SHELL = 'shell-v3';
 const DATA = 'data-v1';
 const INBOX = 'share-inbox';
 const SHELL_FILES = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './icons/icon-192.png'];

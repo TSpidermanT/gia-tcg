@@ -450,6 +450,25 @@ def build_matcher(catalogs):
     return index
 
 
+CASE_WORDS = (" case ", " thung ", " carton ", " nguyen thung ", " nguyen case ")
+HALF_WORDS = (" half ", " nua box ", " nua hop ")
+
+
+def pack_qty(name):
+    """Số hộp trong một tin bán. 1 = hộp lẻ, N = case/combo N hộp, 0 = không so được (nửa box, case không rõ số lượng)."""
+    t = " " + norm(name) + " "
+    if any(w in t for w in HALF_WORDS):
+        return 0
+    is_case = any(w in t for w in CASE_WORDS)
+    m_unit = re.search(r"\b(\d{1,3})\s*(?:boxes|box|bundles|bundle|hop|etbs|etb|tins|tin)\b", t)
+    m_mult = re.search(r"\b(?:x|combo|set)\s*(\d{1,3})\b", t) or re.search(r"\b(\d{1,3})\s*x\b", t)
+    if m_mult and int(m_mult.group(1)) > 1:
+        return int(m_mult.group(1))
+    if is_case:
+        return int(m_unit.group(1)) if m_unit and int(m_unit.group(1)) > 1 else 0
+    return 1
+
+
 def match(index, listing_name, lang):
     k = kind_of(listing_name)
     if not k or lang not in index:
@@ -485,11 +504,18 @@ def collect_shops(http, shops, catalogs, fx, shop_map, today):
                 pid = match(index, r["name"], lang)
             if not pid:
                 continue
+            qty = pack_qty(r["name"])
+            if qty == 0:
+                continue  # nửa box hoặc case không rõ số hộp: bỏ, không so với giá 1 hộp
             rate = fx.get(r["cur"], 1) if r["cur"] != "VND" else 1
-            out.setdefault(f"{lang}:{pid}", []).append({
+            entry = {
                 "shop": shop["id"], "group": shop.get("group", "vn"), "name": r["name"],
-                "vnd": round(r["price"] * rate / 1000) * 1000, "orig": r["price"], "cur": r["cur"],
-                "reg": round(r["regular"] * rate / 1000) * 1000, "url": r["url"], "stock": r["stock"], "at": today})
+                "vnd": round(r["price"] * rate / qty / 1000) * 1000, "orig": r["price"], "cur": r["cur"],
+                "reg": round(r["regular"] * rate / qty / 1000) * 1000, "url": r["url"], "stock": r["stock"], "at": today}
+            if qty > 1:
+                entry["qty"] = qty  # vnd là giá quy về 1 hộp; total là giá cả lô
+                entry["total"] = round(r["price"] * rate / 1000) * 1000
+            out.setdefault(f"{lang}:{pid}", []).append(entry)
             matched += 1
         status[shop["id"]] = f"ok: {len(rows)} sản phẩm, ghép được {matched}"
         log(f"Shop {shop['name']}: {len(rows)} sản phẩm, ghép được {matched}")

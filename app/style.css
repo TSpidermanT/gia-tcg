@@ -126,3 +126,5 @@ button { cursor: pointer; }
 .spin { width: 28px; height: 28px; border: 3px solid var(--dash); border-top-color: var(--red); border-radius: 50%; animation: spin 0.9s linear infinite; margin: 30px auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+.thumb .noimg { display: none; font-size: 16px; font-weight: 800; color: #B7AC95; }
+.thumb .noimg:only-child { display: block; }
