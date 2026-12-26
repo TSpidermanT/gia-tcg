@@ -1,0 +1,13 @@
+[06:10:26] TCGCSV en: 222 bộ bài
+[06:13:04] TCGCSV en: 30977 sản phẩm có giá
+[06:13:09] TCGCSV jp: 464 bộ bài
+[06:18:41] TCGCSV jp: 21955 sản phẩm có giá
+[06:18:44] PriceCharting: 160 sản phẩm cần đọc
+[06:18:56]   PriceCharting lỗi en:84571: Không đọc được https://www.pricecharting.com/search-products: Không đọc được https://www.pricecharting.com/search-products: 403 Forbidden (trang chặn máy chủ tự động)
+[06:19:08]   PriceCharting lỗi en:83765: Không đọc được https://www.pricecharting.com/search-products: Không đọc được https://www.pricecharting.com/search-products: 403 Forbidden (trang chặn máy chủ tự động)
+[06:19:08]   PriceCharting đang chặn máy chủ GitHub, dừng sớm và giữ dữ liệu cũ
+[06:19:08] PriceCharting: đọc được 0, không đọc được 2
+[06:19:27] Shop BulbaShop: 360 sản phẩm, ghép được 59
+[06:19:29] Shop nShop: 16 sản phẩm, ghép được 2
+[06:19:46] Shop NINTCG: 205 sản phẩm, ghép được 0
+[06:19:48] Shop Wafuu: 112 sản phẩm, ghép được 28
